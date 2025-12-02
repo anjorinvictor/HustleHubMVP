@@ -12,6 +12,8 @@ export default function DashboardExample() {
       category: "design",
       authorName: "You",
       authorInitials: "YO",
+      authorRole: "student",
+      authorVerified: true,
       postedAt: "2 hours ago",
     },
   ];
@@ -26,6 +28,8 @@ export default function DashboardExample() {
         category: "writing",
         authorName: "Chidi K.",
         authorInitials: "CK",
+        authorRole: "external_client",
+        authorVerified: true,
         postedAt: "5 hours ago",
       },
       status: "pending",
@@ -39,6 +43,8 @@ export default function DashboardExample() {
         category: "tech",
         authorName: "Emeka N.",
         authorInitials: "EN",
+        authorRole: "external_client",
+        authorVerified: true,
         postedAt: "1 day ago",
       },
       status: "accepted",
@@ -48,8 +54,16 @@ export default function DashboardExample() {
   return (
     <Dashboard
       userName="Chioma"
+      userRole="student"
+      isVerified={true}
       postedGigs={mockPostedGigs}
       appliedGigs={mockAppliedGigs}
+      walletData={{
+        pendingBalance: 25000,
+        clearedBalance: 45000,
+        withdrawnTotal: 120000,
+      }}
+      showPlatformStats={true}
     />
   );
 }

@@ -1,8 +1,9 @@
 import { Navbar } from "@/components/Navbar";
 import { RegisterForm } from "@/components/AuthForms";
+import type { UserRole } from "@/components/VerificationBadge";
 
 interface RegisterPageProps {
-  onRegister: (data: { name: string; email: string; password: string; confirmPassword: string }) => void;
+  onRegister: (data: { name: string; email: string; password: string; confirmPassword: string; role: UserRole }) => void;
   isLoading?: boolean;
 }
 

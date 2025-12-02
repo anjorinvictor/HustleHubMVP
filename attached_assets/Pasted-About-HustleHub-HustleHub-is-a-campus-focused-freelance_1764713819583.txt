@@ -1,0 +1,122 @@
+About HustleHub:
+HustleHub is a campus-focused freelance and gig marketplace for University of Lagos (UNILAG) students. Students can sign up, log in, post gigs, apply for gigs, and manage their profile. The platform also supports verified lecturers, alumni, and business owners as “external clients.”
+
+additional Requirements
+1. Authentication & Verification
+
+Sign-up and login system using UNILAG email verification
+
+Optional Biodata for student to upload for verification
+
+External clients can sign up but cannot work as freelancers
+
+Session-based authentication
+
+Password hashing using werkzeug.security
+
+Show verified student badge (purple) and external client badge (yellow)
+
+2. Gig System
+
+Users can:
+
+Post gigs (title, description, category, budget)
+
+View all gigs
+
+Apply for gigs
+
+Database: SQLite (models: User, Gig, Application)
+
+Show gigs in card layout with hover effect and “Apply” button
+
+3. Skill Matching
+
+Simple algorithm: match user skills with gig tags and show relevant gigs first
+
+4. Wallet / Payment System (Mock / MVP)
+
+Freelancer wallet: shows pending, cleared, and withdrawn earnings
+
+Client “Pay” button shows Paystack/Flutterwave mock popup
+
+Escrow system: money held until job completion
+
+Platform commission (10%) visible in dashboard
+
+Wallet UI must be included but can use placeholder/fake numbers
+
+5. Frontend Requirements
+
+Clean, modern, responsive purple theme
+
+Pages needed:
+
+Landing page (index.html)
+
+Register page (register.html)
+
+Login page (login.html)
+
+Dashboard (dashboard.html)
+
+Post gig (post_gig.html)
+
+View gigs (gigs.html)
+
+Application success (apply_success.html)
+
+Use subtle animations for cards, buttons, modals
+
+Mobile responsive layout
+
+6. Backend Requirements
+
+Flask routes:
+
+/register
+/login
+/logout
+/dashboard
+/gigs
+/post-gig
+/apply/<gig_id>
+
+
+SQLite database
+
+Session-based authentication
+
+Decorator: login_required
+
+Store gigs, users, applications
+
+7. More Features for Judges
+
+Show “verified student / external client” badge on dashboard
+
+Simple stats on dashboard: total gigs, total users, total earnings
+
+Loader animations on login/dashboard
+
+Role-based dashboard:
+
+Student: see gigs + apply
+
+Client: post gigs + see applicants
+
+8. Output Expectations
+
+Fully working frontend + backend + authentication
+
+Clean purple theme UI
+
+Wallet and gig system (MVP) functional
+
+Ready to record a 1-minute demo video for pitching
+
+Modern UX with hover effects, modals, and simple animations
+
+
+
+Extra: Include placeholders where real payment would happen, badges for verified users, and sample realistic gig data (titles, budgets, categories).

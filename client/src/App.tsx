@@ -14,6 +14,7 @@ import PostGigPage from "@/pages/PostGigPage";
 import ApplicationSuccessPage from "@/pages/ApplicationSuccessPage";
 import NotFound from "@/pages/not-found";
 import type { Gig } from "@/components/GigCard";
+import type { UserRole } from "@/components/VerificationBadge";
 
 // todo: remove mock functionality - this mock data will be replaced with real API calls
 const mockAllGigs: Gig[] = [
@@ -25,7 +26,10 @@ const mockAllGigs: Gig[] = [
     category: "design",
     authorName: "Adaeze O.",
     authorInitials: "AO",
+    authorRole: "external_client",
+    authorVerified: true,
     postedAt: "2 hours ago",
+    skills: ["logo design", "branding", "illustrator"],
   },
   {
     id: "2",
@@ -35,7 +39,10 @@ const mockAllGigs: Gig[] = [
     category: "writing",
     authorName: "Chidi K.",
     authorInitials: "CK",
+    authorRole: "external_client",
+    authorVerified: true,
     postedAt: "5 hours ago",
+    skills: ["content writing", "seo", "research"],
   },
   {
     id: "3",
@@ -45,7 +52,10 @@ const mockAllGigs: Gig[] = [
     category: "tech",
     authorName: "Emeka N.",
     authorInitials: "EN",
+    authorRole: "external_client",
+    authorVerified: true,
     postedAt: "1 day ago",
+    skills: ["react", "tailwindcss", "frontend"],
   },
   {
     id: "4",
@@ -55,7 +65,10 @@ const mockAllGigs: Gig[] = [
     category: "tutoring",
     authorName: "Blessing A.",
     authorInitials: "BA",
+    authorRole: "student",
+    authorVerified: true,
     postedAt: "3 days ago",
+    skills: ["mathematics", "tutoring", "jamb"],
   },
   {
     id: "5",
@@ -65,7 +78,10 @@ const mockAllGigs: Gig[] = [
     category: "marketing",
     authorName: "Tunde M.",
     authorInitials: "TM",
+    authorRole: "external_client",
+    authorVerified: true,
     postedAt: "4 days ago",
+    skills: ["instagram", "social media", "content creation"],
   },
   {
     id: "6",
@@ -75,7 +91,10 @@ const mockAllGigs: Gig[] = [
     category: "design",
     authorName: "Ngozi I.",
     authorInitials: "NI",
+    authorRole: "external_client",
+    authorVerified: true,
     postedAt: "5 days ago",
+    skills: ["figma", "ui/ux", "mobile design"],
   },
 ];
 
@@ -86,15 +105,26 @@ function Router() {
   // todo: remove mock functionality - state will be replaced with actual auth
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [userName, setUserName] = useState("");
+  const [userRole, setUserRole] = useState<UserRole>("student");
   const [appliedGigTitle, setAppliedGigTitle] = useState("");
   const [postedGigs, setPostedGigs] = useState<Gig[]>([]);
   const [appliedGigs, setAppliedGigs] = useState<{ gig: Gig; status: "pending" | "accepted" | "rejected" }[]>([]);
+  
+  // todo: remove mock functionality - wallet data
+  const [walletData] = useState({
+    pendingBalance: 25000,
+    clearedBalance: 45000,
+    withdrawnTotal: 120000,
+  });
 
   const handleLogin = (data: { email: string; password: string }) => {
     // todo: remove mock functionality - will call actual API
     console.log("Login:", data);
     const name = data.email.split("@")[0];
     setUserName(name.charAt(0).toUpperCase() + name.slice(1));
+    // Detect role from email
+    const isStudentEmail = data.email.endsWith("@unilag.edu.ng") || data.email.endsWith("@live.unilag.edu.ng");
+    setUserRole(isStudentEmail ? "student" : "external_client");
     setIsLoggedIn(true);
     toast({
       title: "Welcome back!",
@@ -103,14 +133,15 @@ function Router() {
     setLocation("/dashboard");
   };
 
-  const handleRegister = (data: { name: string; email: string; password: string; confirmPassword: string }) => {
+  const handleRegister = (data: { name: string; email: string; password: string; confirmPassword: string; role: UserRole }) => {
     // todo: remove mock functionality - will call actual API
     console.log("Register:", data);
     setUserName(data.name.split(" ")[0]);
+    setUserRole(data.role);
     setIsLoggedIn(true);
     toast({
       title: "Account created!",
-      description: "Welcome to HustleHub.",
+      description: `Welcome to HustleHub${data.role === "external_client" ? " as an external client" : ""}.`,
     });
     setLocation("/dashboard");
   };
@@ -118,6 +149,7 @@ function Router() {
   const handleLogout = () => {
     setIsLoggedIn(false);
     setUserName("");
+    setUserRole("student");
     setPostedGigs([]);
     setAppliedGigs([]);
     toast({
@@ -152,6 +184,8 @@ function Router() {
       category: data.category as Gig["category"],
       authorName: userName,
       authorInitials: userName.slice(0, 2).toUpperCase(),
+      authorRole: userRole,
+      authorVerified: true,
       postedAt: "Just now",
     };
     setPostedGigs((prev) => [newGig, ...prev]);
@@ -161,6 +195,11 @@ function Router() {
     });
     setLocation("/dashboard");
   };
+
+  // Filter gigs for students - they can apply to external client gigs
+  const gigsForStudents = userRole === "student" 
+    ? mockAllGigs.filter(g => g.authorRole === "external_client" || g.authorRole === "student")
+    : mockAllGigs;
 
   return (
     <Switch>
@@ -180,15 +219,18 @@ function Router() {
       <Route path="/dashboard">
         <DashboardPage
           userName={userName}
+          userRole={userRole}
           postedGigs={postedGigs}
           appliedGigs={appliedGigs}
+          walletData={walletData}
           onLogout={handleLogout}
         />
       </Route>
       <Route path="/gigs">
         <GigsPage
           userName={userName}
-          gigs={mockAllGigs}
+          userRole={userRole}
+          gigs={gigsForStudents}
           onApply={handleApply}
           onLogout={handleLogout}
         />
@@ -196,6 +238,7 @@ function Router() {
       <Route path="/post-gig">
         <PostGigPage
           userName={userName}
+          userRole={userRole}
           onSubmit={handlePostGig}
           onLogout={handleLogout}
         />
@@ -203,6 +246,7 @@ function Router() {
       <Route path="/apply-success">
         <ApplicationSuccessPage
           userName={userName}
+          userRole={userRole}
           gigTitle={appliedGigTitle}
           onLogout={handleLogout}
         />
