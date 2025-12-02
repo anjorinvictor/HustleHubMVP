@@ -1,0 +1,136 @@
+Build a complete MVP web app called “HustleHub” using Python (Flask) as the backend and HTML/CSS/JavaScript for the frontend. The brand color should be a modern purple theme (#6A0DAD or similar).
+
+About HustleHub:
+HustleHub is a campus-focused freelance marketplace for University of Lagos (UNILAG) students. Students can sign up, log in, post gigs, apply for gigs, and manage their profile. The MVP should be simple but fully functional.
+
+🔧 Functional Requirements
+1. Authentication
+
+User registration (name, UNILAG email, password)
+
+Login
+
+Password hashing using werkzeug.security
+
+Session-based authentication
+
+Redirect unauthenticated users to login page
+
+Display user’s name on dashboard
+
+2. Gig System
+
+Logged-in users can:
+
+Post a gig (title, description, price, category)
+
+View all gigs
+
+Apply for a gig
+
+Gigs should be stored in SQLite database
+
+Models needed:
+
+User(id, name, email, password)
+
+Gig(id, user_id, title, description, price, category)
+
+Application(id, gig_id, applicant_id)
+
+📁 Project Structure to Generate
+/static
+   /css/styles.css
+   /js/main.js
+/templates
+   index.html
+   register.html
+   login.html
+   dashboard.html
+   gigs.html
+   post_gig.html
+   apply_success.html
+app.py
+database.db
+
+🎨 Frontend Requirements
+
+Clean and modern UI
+
+Purple theme (#6A0DAD or similar)
+
+Responsive layout
+
+Nice buttons, navbar, cards
+
+Dashboard should display:
+
+Welcome text
+
+List of gigs
+
+“Post a Gig” button
+
+Pages to create:
+Landing Page (index.html)
+
+Title: “HustleHub – UNILAG Student Gig Marketplace”
+
+Big call-to-action buttons: Login, Sign Up
+
+Hero section with purple gradient
+
+Register Page
+
+Form with name, email, password
+
+Purple styled card
+
+Login Page
+
+Simple login form
+
+Purple theme
+
+Dashboard
+
+Show user name
+
+Show gigs in card layout
+
+Button to post new gig
+
+Post Gig Page
+
+Form for: title, price, category, description
+
+View Gigs Page
+
+List all gigs posted
+
+“Apply” button for each gig
+
+Application Success Page
+
+Simple success message
+
+🔙 Backend Requirements (Flask)
+
+Flask app with routes:
+
+/register
+/login
+/logout
+/dashboard
+/gigs
+/post-gig
+/apply/<gig_id>
+
+
+Use SQLite database
+
+Use SQLAlchemy ORM
+
+Use sessions for auth
+
+Include helper function: login_required decorator
