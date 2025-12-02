@@ -4,64 +4,75 @@ import { HowItWorks } from "@/components/HowItWorks";
 import { FeaturedCategories } from "@/components/FeaturedCategories";
 import { GigGrid } from "@/components/GigGrid";
 import { Footer } from "@/components/Footer";
+import { useAuth } from "@/hooks/useAuth";
+import { useGigs } from "@/hooks/useGigs";
+import { useLocation } from "wouter";
 import type { Gig } from "@/components/GigCard";
 
-interface HomeProps {
-  isLoggedIn?: boolean;
-  userName?: string;
-  onLogout?: () => void;
-}
+export default function Home() {
+  const { user, isLoggedIn, logout } = useAuth();
+  const { data: gigs, isLoading } = useGigs();
+  const [, setLocation] = useLocation();
 
-// todo: remove mock functionality
-const featuredGigs: Gig[] = [
-  {
-    id: "1",
-    title: "Design a Modern Logo for Tech Startup",
-    description: "Looking for a creative designer to create a minimalist logo for my new tech startup. Must be delivered in vector format with multiple color variations.",
-    price: 15000,
-    category: "design",
-    authorName: "Adaeze O.",
-    authorInitials: "AO",
-    postedAt: "2 hours ago",
-  },
-  {
-    id: "2",
-    title: "Write SEO Blog Articles for E-commerce",
-    description: "Need 5 well-researched blog articles about fashion and lifestyle. Each article should be 1000+ words with proper SEO optimization.",
-    price: 25000,
-    category: "writing",
-    authorName: "Chidi K.",
-    authorInitials: "CK",
-    postedAt: "5 hours ago",
-  },
-  {
-    id: "3",
-    title: "Build a React Landing Page",
-    description: "Need a responsive landing page built with React and Tailwind CSS. Should include hero section, features, pricing, and contact form.",
-    price: 50000,
-    category: "tech",
-    authorName: "Emeka N.",
-    authorInitials: "EN",
-    postedAt: "1 day ago",
-  },
-];
+  const handleLogout = async () => {
+    await logout();
+    setLocation("/");
+  };
 
-export default function Home({ isLoggedIn = false, userName, onLogout }: HomeProps) {
+  const handleApply = (gigId: string) => {
+    if (!isLoggedIn) {
+      setLocation("/login");
+      return;
+    }
+    setLocation("/gigs");
+  };
+
+  const transformedGigs: Gig[] = (gigs || []).slice(0, 6).map(gig => ({
+    id: gig.id,
+    title: gig.title,
+    description: gig.description,
+    price: gig.price,
+    category: gig.category,
+    authorName: gig.author?.name || "Unknown",
+    authorInitials: gig.author?.name?.split(" ").map(n => n[0]).join("").toUpperCase() || "??",
+    authorRole: gig.author?.role,
+    authorVerified: gig.author?.isVerified,
+    postedAt: formatTimeAgo(gig.createdAt),
+    skills: gig.skills || [],
+  }));
+
   return (
     <div className="min-h-screen flex flex-col">
-      <Navbar isLoggedIn={isLoggedIn} userName={userName} onLogout={onLogout} />
+      <Navbar 
+        isLoggedIn={isLoggedIn} 
+        userName={user?.name?.split(" ")[0]} 
+        onLogout={handleLogout} 
+      />
       <main className="flex-1">
         <HeroSection isLoggedIn={isLoggedIn} />
         <HowItWorks />
         <FeaturedCategories />
         <GigGrid 
-          gigs={featuredGigs} 
+          gigs={transformedGigs} 
           title="Featured Gigs" 
           showFilters={false}
-          onApply={(id) => console.log("Applied to gig:", id)}
+          onApply={handleApply}
+          isLoading={isLoading}
         />
       </main>
       <Footer />
     </div>
   );
+}
+
+function formatTimeAgo(date: Date | string): string {
+  const now = new Date();
+  const past = new Date(date);
+  const diffInSeconds = Math.floor((now.getTime() - past.getTime()) / 1000);
+  
+  if (diffInSeconds < 60) return "Just now";
+  if (diffInSeconds < 3600) return `${Math.floor(diffInSeconds / 60)} minutes ago`;
+  if (diffInSeconds < 86400) return `${Math.floor(diffInSeconds / 3600)} hours ago`;
+  if (diffInSeconds < 604800) return `${Math.floor(diffInSeconds / 86400)} days ago`;
+  return past.toLocaleDateString();
 }

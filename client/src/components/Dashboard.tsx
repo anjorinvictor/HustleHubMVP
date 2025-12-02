@@ -1,15 +1,20 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { GigCard, type Gig } from "./GigCard";
 import { Wallet } from "./Wallet";
-import { ApplicantsList } from "./ApplicantsList";
 import { VerificationBadge, type UserRole } from "./VerificationBadge";
 import { StatsCards } from "./StatsCards";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Briefcase, Send, CheckCircle2, WalletIcon, Users } from "lucide-react";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Plus, Briefcase, Send, CheckCircle2, WalletIcon, Users, XCircle, FileText, Loader2 } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { usePlatformStats } from "@/hooks/useStats";
+import { useWalletTransactions, useWithdraw } from "@/hooks/useWallet";
+import { useGigApplications, useUpdateApplicationStatus } from "@/hooks/useApplications";
+import { useToast } from "@/hooks/use-toast";
 
 interface DashboardProps {
   userName: string;
@@ -38,40 +43,18 @@ export function Dashboard({
 }: DashboardProps) {
   const isStudent = userRole === "student";
   const [activeTab, setActiveTab] = useState(isStudent ? "applied" : "posted");
+  const { data: stats } = usePlatformStats();
+  const { data: transactions } = useWalletTransactions();
+  const { toast } = useToast();
 
-  // todo: remove mock functionality
-  const mockApplicants = [
-    {
-      id: "1",
-      name: "Adaeze Okonkwo",
-      initials: "AO",
-      email: "adaeze@unilag.edu.ng",
-      role: "student" as const,
-      isVerified: true,
-      skills: ["figma", "photoshop", "illustrator"],
-      appliedAt: "2 hours ago",
-      coverLetter: "I'm a passionate designer with experience in logo design.",
-    },
-  ];
-
-  const mockTransactions = [
-    {
-      id: "1",
-      type: "earning" as const,
-      amount: 15000,
-      description: "Logo Design Project",
-      status: "completed" as const,
-      date: "Dec 1, 2024",
-    },
-    {
-      id: "2",
-      type: "escrow" as const,
-      amount: 25000,
-      description: "Blog Writing - In Progress",
-      status: "pending" as const,
-      date: "Nov 28, 2024",
-    },
-  ];
+  const formattedTransactions = (transactions || []).slice(0, 5).map(tx => ({
+    id: tx.id,
+    type: tx.type as "earning" | "withdrawal" | "escrow",
+    amount: tx.amount,
+    description: tx.description || "",
+    status: tx.status as "pending" | "completed" | "processing",
+    date: new Date(tx.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
+  }));
 
   return (
     <div className="py-12 px-4">
@@ -99,12 +82,12 @@ export function Dashboard({
           </Link>
         </div>
 
-        {showPlatformStats && (
+        {showPlatformStats && stats && (
           <StatsCards
-            totalUsers={523}
-            totalGigs={1247}
-            totalEarnings={15600000}
-            activeGigs={89}
+            totalUsers={stats.totalUsers}
+            totalGigs={stats.totalGigs}
+            totalEarnings={stats.totalEarnings}
+            activeGigs={stats.activeGigs}
           />
         )}
 
@@ -133,7 +116,7 @@ export function Dashboard({
               <div className="text-2xl font-bold" data-testid="text-secondary-count">
                 {isStudent 
                   ? appliedGigs.filter((a) => a.status === "accepted").length
-                  : mockApplicants.length * postedGigs.length
+                  : 0
                 }
               </div>
             </CardContent>
@@ -273,13 +256,7 @@ export function Dashboard({
             ) : (
               <div className="space-y-6">
                 {postedGigs.map((gig) => (
-                  <ApplicantsList
-                    key={gig.id}
-                    gigTitle={gig.title}
-                    applicants={mockApplicants}
-                    onAccept={(id) => console.log("Accepted:", id)}
-                    onReject={(id) => console.log("Rejected:", id)}
-                  />
+                  <GigApplicantsCard key={gig.id} gig={gig} />
                 ))}
               </div>
             )}
@@ -291,11 +268,251 @@ export function Dashboard({
               clearedBalance={walletData.clearedBalance}
               withdrawnTotal={walletData.withdrawnTotal}
               platformFee={10}
-              transactions={mockTransactions}
+              transactions={formattedTransactions}
             />
           </TabsContent>
         </Tabs>
       </div>
     </div>
   );
+}
+
+function GigApplicantsCard({ gig }: { gig: Gig }) {
+  const { data: applications, isLoading } = useGigApplications(gig.id);
+  const updateStatusMutation = useUpdateApplicationStatus();
+  const { toast } = useToast();
+  const [selectedApplicant, setSelectedApplicant] = useState<any>(null);
+
+  const handleAccept = async (applicationId: string) => {
+    try {
+      await updateStatusMutation.mutateAsync({ id: applicationId, status: "accepted" });
+      toast({
+        title: "Applicant accepted",
+        description: "The freelancer has been notified.",
+      });
+      setSelectedApplicant(null);
+    } catch (error) {
+      toast({
+        title: "Failed to accept",
+        description: "Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleReject = async (applicationId: string) => {
+    try {
+      await updateStatusMutation.mutateAsync({ id: applicationId, status: "rejected" });
+      toast({
+        title: "Applicant rejected",
+        description: "The freelancer has been notified.",
+      });
+      setSelectedApplicant(null);
+    } catch (error) {
+      toast({
+        title: "Failed to reject",
+        description: "Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg">"{gig.title}"</CardTitle>
+        </CardHeader>
+        <CardContent className="flex justify-center py-8">
+          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const applicants = applications || [];
+
+  return (
+    <>
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg">Applicants for "{gig.title}"</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {applicants.length === 0 ? (
+            <div className="text-center py-8 text-muted-foreground">
+              <Users className="h-12 w-12 mx-auto mb-3 opacity-50" />
+              <p>No applicants yet</p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {applicants.map((app) => (
+                <div 
+                  key={app.id}
+                  className="flex flex-col sm:flex-row gap-4 p-4 border rounded-lg hover-elevate"
+                >
+                  <div className="flex items-start gap-3 flex-1">
+                    <Avatar className="h-12 w-12">
+                      <AvatarFallback className="bg-primary/10 text-primary">
+                        {app.applicant?.name?.split(" ").map(n => n[0]).join("").toUpperCase() || "??"}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h4 className="font-semibold">{app.applicant?.name || "Unknown"}</h4>
+                        {app.applicant && (
+                          <VerificationBadge role={app.applicant.role} isVerified={app.applicant.isVerified} size="sm" />
+                        )}
+                      </div>
+                      <p className="text-sm text-muted-foreground">{app.applicant?.email}</p>
+                      <div className="flex flex-wrap gap-1 mt-2">
+                        {(app.applicant?.skills || []).slice(0, 3).map((skill) => (
+                          <Badge key={skill} variant="outline" className="text-xs">
+                            {skill}
+                          </Badge>
+                        ))}
+                        {(app.applicant?.skills?.length || 0) > 3 && (
+                          <Badge variant="outline" className="text-xs">
+                            +{(app.applicant?.skills?.length || 0) - 3}
+                          </Badge>
+                        )}
+                      </div>
+                      <p className="text-xs text-muted-foreground mt-2">
+                        Applied {formatTimeAgo(app.createdAt)}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex sm:flex-col gap-2 sm:items-end">
+                    {app.status === "pending" ? (
+                      <>
+                        <Button 
+                          size="sm" 
+                          variant="outline"
+                          onClick={() => setSelectedApplicant(app)}
+                        >
+                          <FileText className="h-4 w-4 mr-1" />
+                          View
+                        </Button>
+                        <div className="flex gap-2">
+                          <Button 
+                            size="sm" 
+                            variant="outline"
+                            className="text-red-600 hover:text-red-700"
+                            onClick={() => handleReject(app.id)}
+                            disabled={updateStatusMutation.isPending}
+                          >
+                            <XCircle className="h-4 w-4" />
+                          </Button>
+                          <Button 
+                            size="sm"
+                            onClick={() => handleAccept(app.id)}
+                            disabled={updateStatusMutation.isPending}
+                          >
+                            <CheckCircle2 className="h-4 w-4 mr-1" />
+                            Accept
+                          </Button>
+                        </div>
+                      </>
+                    ) : (
+                      <Badge
+                        variant={app.status === "accepted" ? "default" : "destructive"}
+                        className="no-default-hover-elevate no-default-active-elevate"
+                      >
+                        {app.status.charAt(0).toUpperCase() + app.status.slice(1)}
+                      </Badge>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <Dialog open={!!selectedApplicant} onOpenChange={() => setSelectedApplicant(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Applicant Details</DialogTitle>
+            <DialogDescription>
+              Review the applicant's profile and cover letter
+            </DialogDescription>
+          </DialogHeader>
+          {selectedApplicant && (
+            <div className="space-y-4 pt-4">
+              <div className="flex items-center gap-3">
+                <Avatar className="h-16 w-16">
+                  <AvatarFallback className="bg-primary/10 text-primary text-xl">
+                    {selectedApplicant.applicant?.name?.split(" ").map((n: string) => n[0]).join("").toUpperCase() || "??"}
+                  </AvatarFallback>
+                </Avatar>
+                <div>
+                  <h3 className="font-semibold text-lg">{selectedApplicant.applicant?.name}</h3>
+                  <p className="text-sm text-muted-foreground">{selectedApplicant.applicant?.email}</p>
+                  {selectedApplicant.applicant && (
+                    <VerificationBadge 
+                      role={selectedApplicant.applicant.role} 
+                      isVerified={selectedApplicant.applicant.isVerified} 
+                      size="sm" 
+                    />
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <h4 className="font-medium mb-2">Skills</h4>
+                <div className="flex flex-wrap gap-1">
+                  {(selectedApplicant.applicant?.skills || []).map((skill: string) => (
+                    <Badge key={skill} variant="secondary">
+                      {skill}
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+
+              {selectedApplicant.coverLetter && (
+                <div>
+                  <h4 className="font-medium mb-2">Cover Letter</h4>
+                  <p className="text-sm text-muted-foreground whitespace-pre-wrap">
+                    {selectedApplicant.coverLetter}
+                  </p>
+                </div>
+              )}
+
+              <div className="flex gap-2 pt-4">
+                <Button 
+                  variant="outline" 
+                  className="flex-1"
+                  onClick={() => handleReject(selectedApplicant.id)}
+                  disabled={updateStatusMutation.isPending}
+                >
+                  <XCircle className="h-4 w-4 mr-2" />
+                  Reject
+                </Button>
+                <Button 
+                  className="flex-1"
+                  onClick={() => handleAccept(selectedApplicant.id)}
+                  disabled={updateStatusMutation.isPending}
+                >
+                  <CheckCircle2 className="h-4 w-4 mr-2" />
+                  Accept
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
+function formatTimeAgo(date: Date | string): string {
+  const now = new Date();
+  const past = new Date(date);
+  const diffInSeconds = Math.floor((now.getTime() - past.getTime()) / 1000);
+  
+  if (diffInSeconds < 60) return "Just now";
+  if (diffInSeconds < 3600) return `${Math.floor(diffInSeconds / 60)} minutes ago`;
+  if (diffInSeconds < 86400) return `${Math.floor(diffInSeconds / 3600)} hours ago`;
+  if (diffInSeconds < 604800) return `${Math.floor(diffInSeconds / 86400)} days ago`;
+  return past.toLocaleDateString();
 }

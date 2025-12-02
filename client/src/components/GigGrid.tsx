@@ -2,23 +2,25 @@ import { useState } from "react";
 import { GigCard, type Gig } from "./GigCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import { CategoryBadge, type GigCategory } from "./CategoryBadge";
-import { Search, Filter } from "lucide-react";
+import { Search, Filter, Loader2 } from "lucide-react";
 
 interface GigGridProps {
   gigs: Gig[];
   onApply?: (gigId: string) => void;
   showFilters?: boolean;
   title?: string;
+  isLoading?: boolean;
 }
 
 const categories: GigCategory[] = ["design", "writing", "marketing", "tech", "tutoring", "other"];
 
-export function GigGrid({ gigs, onApply, showFilters = true, title = "Available Gigs" }: GigGridProps) {
+export function GigGrid({ gigs = [], onApply, showFilters = true, title = "Available Gigs", isLoading = false }: GigGridProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<GigCategory | "all">("all");
 
-  const filteredGigs = gigs.filter((gig) => {
+  const filteredGigs = (gigs || []).filter((gig) => {
     const matchesSearch = gig.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       gig.description.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesCategory = selectedCategory === "all" || gig.category === selectedCategory;
@@ -69,7 +71,21 @@ export function GigGrid({ gigs, onApply, showFilters = true, title = "Available 
           </div>
         )}
 
-        {filteredGigs.length === 0 ? (
+        {isLoading ? (
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {[1, 2, 3, 4, 5, 6].map((i) => (
+              <div key={i} className="space-y-4 p-6 border rounded-lg">
+                <Skeleton className="h-6 w-24" />
+                <Skeleton className="h-6 w-full" />
+                <Skeleton className="h-16 w-full" />
+                <div className="flex justify-between">
+                  <Skeleton className="h-8 w-20" />
+                  <Skeleton className="h-8 w-16" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : filteredGigs.length === 0 ? (
           <div className="text-center py-16 space-y-4">
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-muted">
               <Search className="h-8 w-8 text-muted-foreground" />
